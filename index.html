@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>داشبورد مشاوره کنکور</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#1d2a44">
+<style>
+:root{color-scheme:light;--bg:#eef1f6;--card:#fff;--ink:#1d2a44;--mute:#5f6b84;--line:#d5dbe7;--acc:#b52d62;--ok:#1f8a70;--no:#d2486f;--blank:#b9c1d1}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#151b29;--card:#1e2638;--ink:#e8ecf5;--mute:#9da8c0;--line:#354059;--acc:#f07aa8;--ok:#4cc2a4;--no:#f07a9c;--blank:#56617a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.7 Vazirmatn,"IRANSans",Tahoma,sans-serif}
+header,main{max-width:1060px;margin:auto;padding:14px 18px}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-bottom:3px double var(--acc)}
+h1{font-size:21px;margin:0;margin-inline-end:auto}
+h2{font-size:17px;margin:0 0 10px}
+input,select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:5px 10px}
+button{cursor:pointer}button.main{background:var(--ink);color:var(--card);border-color:var(--ink)}
+:focus-visible{outline:2px solid var(--acc)}
+nav{display:flex;gap:4px;margin-bottom:14px}
+nav button{border:0;background:none;border-bottom:3px solid transparent;border-radius:0}
+nav button.on{border-color:var(--acc);font-weight:700}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{border-bottom:1px solid var(--line);padding:6px;text-align:center;white-space:nowrap}
+td input,td select{width:72px}td input.wide{width:180px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
+.bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--line);min-width:80px}
+.mute{color:var(--mute);font-size:13px}
+.big{font-size:24px;font-weight:700;margin-inline-end:28px}
+svg{width:100%;min-width:560px;height:auto;direction:ltr}
+svg text{fill:var(--mute);font-size:11px}
+.key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline:10px 4px}
+.tag{display:inline-block;margin-inline-end:8px;font-size:12px}td .tag input{width:auto}
+[aria-pressed=true].s1{background:var(--ok);color:var(--card)}[aria-pressed=true].s2{background:var(--no);color:var(--card)}[aria-pressed=true].s3{background:var(--blank)}
+tr.q:focus-within{background:var(--bg)}td select{width:auto}
+textarea{font:inherit;width:100%;color:var(--ink);background:var(--card);border:1px solid var(--line)}
+#cmp{display:none;white-space:pre-wrap}
+@media print{:root{color-scheme:light;--bg:#fff;--card:#fff;--ink:#000;--mute:#444;--line:#bbb;--ok:#146b55;--no:#a3264c}header,nav,#msg,.noprint{display:none!important}#cmp{display:block}section{border:0}th,td{white-space:normal}}
+.form th{background:color-mix(in srgb,#5b86c4 22%,var(--card));font-size:13px;white-space:normal}.form td,.form th{border:1px solid var(--line);padding:3px}.form td input{width:56px}.form td input.mid{width:130px}
+@media(max-width:640px){.form,.form tbody{display:block;min-width:0}.form thead{display:none}.form tr{display:grid;grid-template-columns:1fr 1fr;gap:4px;border:2px solid var(--line);border-radius:10px;margin-bottom:10px;padding:8px}.form th,.form td{border:0;white-space:normal}.form td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}.form td input,.form td input.mid,.form td select{width:100%}tr.q{display:flex;flex-wrap:wrap;border-bottom:2px solid var(--line)}tr.q td{border:0;white-space:normal}}
+#msg{position:sticky;top:0;background:var(--bg);color:var(--acc);font-weight:700;min-height:1.7em}
+</style>
+</head>
+<body>
+<header>
+<h1>داشبورد مشاوره کنکور</h1>
+<select id="who" aria-label="دانش‌آموز"></select>
+<button id="send"></button><input type="file" id="rep" accept=".json" hidden><button id="add">دانش‌آموز جدید</button>
+<button id="backup">ذخیرهٔ پشتیبان</button>
+<button id="restore">بازیابی پشتیبان</button>
+<input type="file" id="file" accept=".json" hidden>
+</header>
+<main><nav id="nav"></nav><div id="msg" role="status"></div><div id="view"></div></main>
+<script>
+const KEY='konkurDash1',COLORS=['#3b6fd4','#d2486f','#1f8a70','#d08a12','#8a5bd1','#0f91a8','#8c6a4f','#6b7a99'];
+const REASONS=['بی‌دقتی','بلد نبودن','کمبود وقت','فراموشی','شک بین گزینه‌ها'];
+const BLANKS=['نخوانده بودم','خوانده بودم ولی بلد نبودم','فراموشی','وقت نرسید','وقت‌گیر بود','شک داشتم','ضربدر زدم و برنگشتم'];
+const KINDS=[['ww','غلط‌ها',REASONS,'no'],['bw','نزده‌ها',BLANKS,'acc']];
+const total=a=>(a||[]).reduce((x,v)=>x+v,0),lost=(r,k)=>k=='ww'?r.w:r.n-r.c-r.w;
+const split=r=>total(r.ww)+total(r.bw)>0;
+const old=r=>split(r)?'':(r.why||[]).map((v,i)=>v?`${REASONS[i]} ${fa(v,0)}`:'').filter(Boolean).join('، ');
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const latin=s=>String(s).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace('٫','.').trim();
+const num=s=>{const n=Number(latin(s));return n>0?n:0};
+const fa=(n,d=1)=>Number(n).toLocaleString('fa-IR',{maximumFractionDigits:d});
+const jal=back=>{const d=new Date();d.setDate(d.getDate()-back);const p={};new Intl.DateTimeFormat('en-US-u-ca-persian-nu-latn',{year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d).forEach(x=>p[x.type]=x.value);return `${p.year}/${p.month}/${p.day}`};
+const normDate=s=>{const m=latin(s).match(/^(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})$/);return m&&+m[2]>=1&&+m[2]<=12&&+m[3]>=1&&+m[3]<=31?`${m[1]}/${m[2].padStart(2,'0')}/${m[3].padStart(2,'0')}`:null};
+
+let db={students:[]},locked=false,tab='dash',cur=0,day=jal(0),exam=null,filter='all',view=null,only='all',rx=null,sx=null;
+try{const raw=localStorage.getItem(KEY);if(raw){const d=JSON.parse(raw);if(!Array.isArray(d.students))throw 0;db=d}}catch(e){locked=true}
+const say=t=>$('#msg').textContent=t;
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const ids=()=>db.students.forEach(x=>{x.id=x.id||uid();x.exams.forEach(e=>e.id=e.id||uid())});
+function save(){
+ ids();
+ if(locked){say('دادهٔ قبلی خوانده نشد و چیزی ذخیره نمی‌شود. فایل پشتیبان را بازیابی کن.');return false}
+ try{localStorage.setItem(KEY,JSON.stringify(db));return true}catch(e){say('ذخیره نشد. همین حالا پشتیبان بگیر.');return false}
+}
+const st=()=>db.students[cur];
+const pct=r=>r.n?(3*r.c-r.w)/(3*r.n)*100:null;
+const avg=e=>{const v=Object.values(e.rows).map(pct).filter(x=>x!==null);return v.length?v.reduce((a,b)=>a+b)/v.length:0};
+const exams=()=>[...st().exams].sort((a,b)=>a.date.localeCompare(b.date));
+
+function merge(inc){
+ let t=db.students.find(x=>x.id===inc.id);
+ if(!t){const same=db.students.find(x=>x.name===inc.name);if(same&&confirm(`«${inc.name}» از قبل هست. همین دانش‌آموز است؟`)){t=same;t.id=inc.id}}
+ if(!t){db.students.push(inc);cur=db.students.length-1;return}
+ for(const e of inc.exams){const i=t.exams.findIndex(x=>x.id===e.id||(x.name===e.name&&x.date===e.date));if(i<0)t.exams.push(e);else if((e.u||0)>(t.exams[i].u||0))t.exams[i]={...e,comment:t.exams[i].comment}}
+ t.days=t.days||{};
+ for(const d in inc.logs){const a=t.days[d],b=inc.days?.[d];if(!t.logs[d]||(b?.u||0)>(a?.u||0)){t.logs[d]=inc.logs[d];if(b)t.days[d]=b;else delete t.days[d]}}
+ t.subjects=[...new Set([...t.subjects,...inc.subjects])];cur=db.students.indexOf(t);
+}
+function report_file(){
+ ids();const {draft,private:p,advice,...x}=st();
+ return new File([JSON.stringify({konkurReport:1,student:{...x,exams:x.exams.map(({comment,...e})=>e)}})],`report-${jal(0).replaceAll('/','-')}.json`,{type:'application/json'});
+}
+function chrome(){
+ const m=db.role=='mentor';
+ $('#send').textContent=m?'ورود گزارش دانش‌آموز':'ارسال گزارش';
+ $('#send').hidden=!db.role||(!m&&!st());
+ $('#who').hidden=!m;$('#add').hidden=!db.role||(!m&&!!st());
+ $('#add').textContent=m?'دانش‌آموز جدید':'شروع: ثبت نام';
+}
+function render(){
+ chrome();
+ if(!db.role&&!locked){$('#nav').innerHTML='';$('#view').innerHTML='<section><h2>چه کسی از برنامه استفاده می‌کند؟</h2><div class="row"><button class="main" id="rs">دانش‌آموز</button><button class="main" id="rm">مشاور</button></div><p class="mute">دانش‌آموز: داده‌ها فقط روی همین دستگاه می‌ماند تا خودت گزارش را بفرستی.</p></section>';$('#rs').onclick=()=>{db.role='student';save();render()};$('#rm').onclick=()=>{db.role='mentor';save();render()};return}
+ $('#who').innerHTML=db.students.map((s,i)=>`<option value="${i}" ${i==cur?'selected':''}>${esc(s.name)}</option>`).join('');
+ $('#nav').innerHTML=st()?[['dash','داشبورد'],['overall','تحلیل کل آزمون‌ها'],['report','گزارش'],['daily','ثبت روزانه'],['exam','آزمون‌ها'],['set','تنظیمات']].map(([k,l])=>`<button data-t="${k}" class="${k==tab?'on':''}">${l}</button>`).join(''):'';
+ $$('#nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;exam=null;view=null;say('');render()});
+ if(!st()){$('#view').innerHTML='<section>برای شروع، «دانش‌آموز جدید» را بزن.</section>';return}
+ ({dash,overall,report,daily,exam:examView,set})[tab]();
+}
+
+function chart(labels,series,max,min,bars){
+ const W=700,H=bars?220:270,x=i=>labels.length<2?370:70+i*580/(labels.length-1),y=v=>190-(v-min)/((max-min)||1)*175;
+ let o=`<div class="scroll"><svg viewBox="0 0 ${W} ${H}">`;
+ for(let i=0;i<5;i++){const v=min+(max-min)*i/4;o+=`<line x1="30" x2="700" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="0" y="${y(v)+4}">${fa(v)}</text>`}
+ labels.forEach((l,i)=>{if(bars){o+=`<text text-anchor="middle" x="${55+i*46}" y="210">${l}</text>`;return}const short=l.length>18?l.slice(0,17)+'…':l;o+=`<text text-anchor="middle" direction="rtl" transform="translate(${x(i)} 230) rotate(-30)">${esc(short)}<title>${esc(l)}</title></text>`});
+ series.forEach(s=>{
+  if(bars){s.v.forEach((v,i)=>o+=`<rect x="${40+i*46}" y="${y(v)}" width="30" height="${190-y(v)}" rx="3" fill="${s.color}"><title>${fa(v)}</title></rect>`);return}
+  const p=s.v.map((v,i)=>v===null?null:[x(i),y(v)]).filter(Boolean);
+  o+=`<polyline fill="none" stroke="${s.color}" stroke-width="2.5" points="${p.join(' ')}"/>`+p.map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r="4" fill="${s.color}"/>`).join('');
+ });
+ return o+'</svg></div>';
+}
+
+function dash(){
+ const s=st(),ex=exams(),days=[...Array(14)].map((_,i)=>jal(13-i));
+ const names=[...new Set([...s.subjects,...ex.flatMap(e=>Object.keys(e.rows))])];
+ const col=n=>COLORS[names.indexOf(n)%COLORS.length];
+ const val=(d,k)=>Object.entries(s.logs[d]||{}).filter(([n])=>filter=='all'||n==filter).reduce((a,[,r])=>a+(r[k]||0),0);
+ const week=days.slice(7),h=week.reduce((a,d)=>a+val(d,'h'),0),t=week.reduce((a,d)=>a+val(d,'t'),0);
+ let o=`<section><div class="row"><h2>مطالعه و تست</h2><select id="flt"><option value="all">همهٔ درس‌ها</option>${s.subjects.map(n=>`<option ${n==filter?'selected':''}>${esc(n)}</option>`).join('')}</select></div>
+ <div class="row"><span><span class="big">${fa(h)}</span>ساعت در ۷ روز اخیر</span><span><span class="big">${fa(t,0)}</span>تست</span><span><span class="big">${h?fa(t/h):'—'}</span>تست در ساعت</span></div>`;
+ for(const [k,l] of [['h','ساعت مطالعه'],['t','تعداد تست']]){const v=days.map(d=>val(d,k));o+=`<div class="mute">${l} در ۱۴ روز اخیر</div>`+chart(days.map(d=>fa(+d.slice(8),0)),[{v,color:k=='h'?'var(--ok)':'var(--acc)'}],Math.max(4,...v),0,true)}
+ o+='</section>';
+ const dd=days.map(d=>st().days?.[d]),acts=ACTS.map((a,i)=>week.reduce((m,d)=>m+(st().days?.[d]?.rows||[]).filter(r=>r.act===i&&(filter=='all'||r.n==filter)).reduce((x,r)=>x+r.study+r.tm,0),0));
+ const most=Math.max(1,...acts);
+ o+=`<section><h2>نوع فعالیت در ۷ روز اخیر</h2>${ACTS.map((a,i)=>`<div class="row"><span style="width:130px">${a}</span><div class="bar" style="flex:1"><span style="width:${acts[i]/most*100}%;background:var(--ok)"></span></div><span>${hm(acts[i])||'۰'}</span></div>`).join('')}</section>`;
+ if(dd.some(x=>x&&(x.sleep||x.focus)))o+=`<section><h2>خواب و تمرکز در ۱۴ روز اخیر</h2>${[['sleep','ساعت خواب',12],['focus','تمرکز (۱ تا ۵)',5]].map(([k,l,m])=>`<div class="mute">${l}</div>`+chart(days.map(d=>fa(+d.slice(8),0)),[{color:'var(--acc)',v:dd.map(x=>x?.[k]||0)}],Math.max(m,...dd.map(x=>x?.[k]||0)),0,true)).join('')}</section>`;
+ if(!ex.length){$('#view').innerHTML=o+'<section>هنوز آزمونی ثبت نشده است. از بخش «آزمون‌ها» اضافه کن.</section>'}
+ else{
+  const cell=(e,i,n)=>{const p=e.rows[n]&&pct(e.rows[n]);if(p==null)return '<td>—</td>';const q=i&&ex[i-1].rows[n]?pct(ex[i-1].rows[n]):null,d=q===null?null:p-q;return `<td>${fa(p)}٪ ${d?`<small style="color:var(--${d>0?'ok':'no'})">${d>0?'▲':'▼'}${fa(Math.abs(d))}</small>`:''}</td>`};
+  o+=`<section><h2>مقایسهٔ آزمون‌ها</h2><div class="scroll"><table><tr><th>درس</th>${ex.map(e=>`<th>${esc(e.name)}<div class="mute">${fa(+e.date.slice(5,7),0)}/${fa(+e.date.slice(8),0)}</div></th>`).join('')}</tr>
+  ${names.map(n=>`<tr><th>${esc(n)}</th>${ex.map((e,i)=>cell(e,i,n)).join('')}</tr>`).join('')}
+  <tr><th>میانگین</th>${ex.map(e=>`<td>${fa(avg(e))}٪</td>`).join('')}</tr><tr><th>تراز</th>${ex.map(e=>`<td>${e.taraz?fa(e.taraz,0):'—'}</td>`).join('')}</tr><tr><th>رتبه</th>${ex.map(e=>`<td>${e.rank?fa(e.rank,0):'—'}</td>`).join('')}</tr></table></div>
+  <div class="key">${names.map(n=>`<i style="background:${col(n)}"></i>${esc(n)}`).join('')}</div>${chart(ex.map(e=>e.name),names.map(n=>({color:col(n),v:ex.map(e=>e.rows[n]?pct(e.rows[n]):null)})),100,-35)}<div class="mute">درصد هر درس؛ آزمون‌ها به ترتیب تاریخ</div></section>`;
+  const last=ex[ex.length-1],all=ex.flatMap(e=>Object.values(e.rows));
+  o+=`<section><h2>آخرین آزمون: ${esc(last.name)}</h2><div class="scroll"><table><tr><th>درس</th><th>درست / غلط / نزده</th><th>تفکیک‌نشده</th></tr>${Object.entries(last.rows).map(([n,r])=>{const b=r.n-r.c-r.w;return `<tr><th>${esc(n)}</th><td><div class="bar">${[[r.c,'ok'],[r.w,'no'],[b,'blank']].map(([v,c])=>`<span style="width:${v/r.n*100}%;background:var(--${c})"></span>`).join('')}</div><small>${fa(r.c,0)} / ${fa(r.w,0)} / ${fa(b,0)}</small></td><td>${old(r)||'—'}</td></tr>`}).join('')}</table></div></section>`;
+  for(const [k,title,list,color] of KINDS){
+   o+=`<section><h2>تحلیل ${title}: ${esc(last.name)}</h2><div class="scroll"><table><tr><th>درس</th>${list.map(x=>`<th>${x}</th>`).join('')}<th>بدون دلیل</th></tr>${Object.entries(last.rows).map(([n,r])=>`<tr><th>${esc(n)}</th>${list.map((x,i)=>`<td>${r[k]?.[i]?fa(r[k][i],0):'—'}</td>`).join('')}<td>${fa(lost(r,k)-total(r[k]),0)}</td></tr>`).join('')}</table></div>
+</section>`;
+  }
+  $('#view').innerHTML=o;
+ }
+ $('#flt').onchange=e=>{filter=e.target.value;render()};
+}
+
+const ACTS=['درسنامه','تست آموزشی','تست زمان‌دار','مرور','تحلیل آزمون'];
+const mins=v=>{const m=latin(v).match(/^(\d+):([0-5]?\d)$/);return m?+m[1]*60+ +m[2]:Math.round(num(v))};
+const hm=m=>m?`${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`.replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]):'';
+const testPct=r=>r.t&&(r.c||r.w)?pct({n:r.t,c:r.c,w:r.w}):null;
+function dayData(d){
+ const x=st().days?.[d];if(x)return x;
+ return{sleep:'',focus:'',note:'',rows:Object.entries(st().logs[d]||{}).map(([n,r])=>({n,topic:r.note||'',study:Math.round((r.h||0)*60),t:r.t||0}))};
+}
+function daily(){
+ const data=dayData(day),subs=[...new Set([...st().subjects,...data.rows.map(r=>r.n)])];
+ const input=(f,v,cls='')=>`<td><input data-f="${f}" class="${cls}" value="${esc(v||'')}"></td>`;
+ const row=r=>`<tr class="s"><th></th><td><select data-f="n"><option value="">—</option>${subs.map(n=>`<option ${n==r.n?'selected':''}>${esc(n)}</option>`).join('')}</select></td>${input('ch',r.ch)}${input('topic',r.topic,'mid')}<td><select data-f="act"><option value="">—</option>${ACTS.map((a,i)=>`<option value="${i}" ${r.act===i?'selected':''}>${a}</option>`).join('')}</select></td>${input('study',hm(r.study))}${input('t',r.t)}${input('tm',hm(r.tm))}${input('c',r.c)}${input('w',r.w)}<td class="bl"></td><td class="pc"></td><td class="tot"></td><td><button aria-label="حذف ردیف">✕</button></td></tr>`;
+ const start=[...data.rows];while(start.length<7)start.push({});
+ $('#view').innerHTML=`<section><h2>گزارش مطالعهٔ روز</h2><div class="row"><label>تاریخ <input id="day" value="${day}"></label><span class="mute">زمان‌ها را به دقیقه (90) یا ساعت:دقیقه (1:30) بنویس.</span></div>
+ <div class="scroll"><table class="form"><thead><tr><th rowspan="2">ردیف</th><th rowspan="2">نام درس</th><th rowspan="2">فصل</th><th rowspan="2">مبحث</th><th rowspan="2">نوع فعالیت</th><th rowspan="2">زمان مطالعهٔ تشریحی</th><th colspan="6">حل تست</th><th rowspan="2">زمان کل</th><th rowspan="2"></th></tr><tr><th>تعداد</th><th>مدت</th><th>درست</th><th>غلط</th><th>نزده</th><th>درصد</th></tr></thead><tbody id="rows">${start.map(row).join('')}</tbody></table></div>
+ <p><button id="more">افزودن ردیف</button></p><div class="row" id="sums"></div></section>
+ <section><h2>وضعیت روز</h2><div class="row"><label>ساعت خواب <input id="sleep" value="${esc(data.sleep||'')}"></label><label>تمرکز <select id="focus"><option value="">—</option>${[1,2,3,4,5].map(i=>`<option value="${i}" ${data.focus==i?'selected':''}>${fa(i)} از ۵</option>`).join('')}</select></label></div><textarea id="dnote" rows="3" placeholder="یادداشت روز">${esc(data.note)}</textarea><p><button class="main" id="ok">ذخیرهٔ روز</button></p></section>`;
+ const read=tr=>{const g=f=>tr.querySelector(`[data-f="${f}"]`).value;return{n:g('n'),ch:g('ch').trim(),topic:g('topic').trim(),act:g('act')===''?'':+g('act'),study:mins(g('study')),t:Math.floor(num(g('t'))),tm:mins(g('tm')),c:Math.floor(num(g('c'))),w:Math.floor(num(g('w')))}};
+ const calc=()=>{
+  const sum={study:0,t:0,tm:0};
+  $$('tr.s').forEach((tr,i)=>{const r=read(tr),p=testPct(r);tr.querySelector('th').textContent=fa(i+1);tr.querySelector('.bl').textContent=p===null?'':fa(r.t-r.c-r.w,0);tr.querySelector('.pc').textContent=p===null?'':fa(p)+'٪';tr.querySelector('.tot').textContent=hm(r.study+r.tm);for(const k in sum)sum[k]+=r[k]});
+  $('#sums').innerHTML=[['جمع مطالعهٔ تشریحی',hm(sum.study)],['جمع تعداد تست',fa(sum.t,0)],['جمع زمان حل تست',hm(sum.tm)],['جمع کل',hm(sum.study+sum.tm)]].map(([l,v])=>`<span>${l}: <b>${v||'۰'}</b></span>`).join('');
+ };
+ const LABELS=['نام درس','فصل','مبحث','نوع فعالیت','مطالعهٔ تشریحی','تعداد تست','مدت تست','درست','غلط','نزده','درصد','زمان کل',''];
+ const bind=()=>$$('tr.s').forEach(tr=>{tr.querySelectorAll('td').forEach((td,i)=>td.dataset.l=LABELS[i]);tr.oninput=tr.onchange=calc;tr.querySelector('button').onclick=()=>{tr.remove();calc()}});
+ $('#more').onclick=()=>{$('#rows').insertAdjacentHTML('beforeend',row({}));bind();calc()};
+ bind();calc();
+ $('#day').onchange=e=>{const d=normDate(e.target.value);if(!d){say('تاریخ را به شکل 1405/10/11 بنویس.');return}day=d;say('');render()};
+ $('#ok').onclick=()=>{
+  if(normDate($('#day').value)!==day){say('تاریخ درست نیست.');return}
+  const rows=[],log={};
+  for(const tr of $$('tr.s')){
+   const r=read(tr);
+   if(!(r.n||r.ch||r.topic||r.study||r.t||r.tm||r.c||r.w||r.act!==''))continue;
+   if(!r.n){say('برای هر ردیف پرشده، نام درس را انتخاب کن.');return}
+   if(r.c+r.w>r.t){say(`در ${r.n} جمع درست و غلط از تعداد تست بیشتر است.`);return}
+   rows.push(r);
+   const a=log[r.n]||(log[r.n]={h:0,t:0,note:''});a.h+=(r.study+r.tm)/60;a.t+=r.t;a.note=[a.note,r.topic].filter(Boolean).join('، ');
+  }
+  if(Object.values(log).reduce((a,r)=>a+r.h,0)>24){say('جمع زمان‌ها بیشتر از ۲۴ ساعت است.');return}
+  st().logs[day]=log;(st().days||(st().days={}))[day]={u:Date.now(),rows,sleep:num($('#sleep').value)||'',focus:+$('#focus').value||'',note:$('#dnote').value.trim()};
+  if(save())say('روز ذخیره شد.');
+ };
+}
+
+function manualForm(){
+ const e=exam!==null?st().exams[exam]:null,names=[...new Set([...st().subjects,...Object.keys(e?.rows||{})])];
+ $('#view').innerHTML=`<section><h2>${e?'ویرایش آزمون':'آزمون جدید'}</h2><div class="row"><input id="en" placeholder="نام آزمون" value="${esc(e?.name)}"><input id="ed" aria-label="تاریخ" value="${e?.date||jal(0)}"><input id="tz" placeholder="تراز" value="${e?.taraz||''}"><input id="rk" placeholder="رتبه" value="${e?.rank||''}"></div>
+ <div class="mute">برای هر درس تعداد سؤال، درست و غلط را بنویس؛ نزده خودکار حساب می‌شود.</div>
+ <div class="scroll"><table><tr><th>درس</th><th>سؤال</th><th>درست</th><th>غلط</th><th>نزده</th><th>درصد</th></tr>${names.map(n=>{const r=e?.rows[n];return `<tr data-n="${esc(n)}"><th>${esc(n)}${r&&old(r)?`<div class="mute">تفکیک‌نشده: ${old(r)}</div>`:''}</th>${['n','c','w'].map(f=>`<td><input data-f="${f}" inputmode="numeric" value="${r?.[f]||''}"></td>`).join('')}<td class="b">${r?fa(r.n-r.c-r.w,0):''}</td><td class="p">${r?fa(pct(r))+'٪':''}</td></tr>`}).join('')}</table></div>
+ ${KINDS.map(([k,title,list])=>`<h2>علت ${title}</h2><div class="scroll"><table><tr><th>درس</th>${list.map(x=>`<th>${x}</th>`).join('')}</tr>${names.map(n=>`<tr data-k="${k}" data-s="${esc(n)}"><th>${esc(n)}</th>${list.map((x,i)=>`<td><input inputmode="numeric" aria-label="${x}" value="${e?.rows[n]?.[k]?.[i]||''}"></td>`).join('')}</tr>`).join('')}</table></div>`).join('')}
+ <p><button class="main" id="ok">ذخیرهٔ آزمون</button> ${e?'<button id="no">انصراف</button>':''}</p></section>
+ ${listHTML()}`;
+ const nums=el=>[...el.querySelectorAll('input')].map(i=>Math.floor(num(i.value)));
+ const read=tr=>{const [n,c,w]=nums(tr),r={n,c,w};for(const [k] of KINDS)r[k]=nums($$(`tr[data-k="${k}"]`).find(x=>x.dataset.s===tr.dataset.n));return r};
+ $$('tr[data-n]').forEach(tr=>tr.oninput=()=>{const r=read(tr);tr.querySelector('.p').textContent=r.n?fa(pct(r))+'٪':'';tr.querySelector('.b').textContent=r.n?fa(r.n-r.c-r.w,0):''});
+ $('#ok').onclick=()=>{
+  const name=$('#en').value.trim(),date=normDate($('#ed').value),rows={};
+  if(!name||!date){say('نام آزمون و تاریخ (مثل 1405/10/11) لازم است.');return}
+  for(const tr of $$('tr[data-n]')){
+   const r=read(tr),n=tr.dataset.n;
+   if(!r.n){if(r.c||r.w||split(r)){say(`تعداد سؤال ${n} را بنویس.`);return}continue}
+   if(r.c+r.w>r.n){say(`در ${n} جمع درست و غلط از تعداد سؤال بیشتر است.`);return}
+   for(const [k,title] of KINDS)if(total(r[k])>lost(r,k)){say(`در ${n} جمع علت‌ها از تعداد ${title} بیشتر است.`);return}
+   if(e?.rows[n]?.why)r.why=e.rows[n].why;
+   rows[n]=r;
+  }
+  if(!Object.keys(rows).length){say('دست‌کم یک درس را پر کن.');return}
+  const x={u:Date.now(),name,date,taraz:num($('#tz').value),rank:num($('#rk').value),rows};
+  if(e){x.comment=e.comment;x.id=e.id;st().exams[exam]=x}else st().exams.push(x);
+  exam=null;const ok=save();render();if(ok)say('آزمون ذخیره شد.');
+ };
+ if(e)$('#no').onclick=()=>{exam=null;render()};
+ bindList();
+}
+
+const TAGS=['شانسی زدم','بین دو گزینه شک داشتم','نیاز به مرور','وقت زیادی گرفت','راه کوتاه‌تر داشت'];
+const listHTML=()=>`<section><h2>آزمون‌های ثبت‌شده</h2>${st().exams.map((x,i)=>`<div class="row"><span>${esc(x.name)}</span><span class="mute">${x.date}</span>${x.q?`<button data-view="${i}">مشاهدهٔ تحلیل</button>`:''}<button data-e="${i}">ویرایش</button><button data-d="${i}">حذف</button></div>`).join('')||'<span class="mute">هنوز آزمونی نیست.</span>'}</section>`;
+function bindList(){
+ $$('[data-view]').forEach(b=>b.onclick=()=>{view=+b.dataset.view;only='all';render();scrollTo(0,0)});
+ $$('[data-e]').forEach(b=>b.onclick=()=>{const i=+b.dataset.e,x=st().exams[i];say('');
+  if(x.q){if(st().draft&&!confirm('پیش‌نویس باز کنار گذاشته شود؟'))return;st().draft={...JSON.parse(JSON.stringify(x)),idx:i};exam=null;save()}else exam=i;
+  render();scrollTo(0,0)});
+ $$('[data-d]').forEach(b=>b.onclick=()=>{if(!confirm('این آزمون حذف شود؟'))return;const i=+b.dataset.d,d=st().draft;st().exams.splice(i,1);if(d){if(d.idx===i)delete st().draft;else if(d.idx>i)d.idx--}exam=null;save();render()});
+}
+function detail(){
+ const x=st().exams[view],keep={all:()=>true,w:i=>i.s==2,b:i=>i.s==3,t:i=>i.tags.length,n:i=>i.note.trim()};
+ $('#view').innerHTML=`<section><div class="row"><h2>${esc(x.name)}</h2><span class="mute">${x.date}</span><select id="only">${[['all','همهٔ سؤال‌ها'],['w','غلط‌ها'],['b','نزده‌ها'],['t','درست‌های برچسب‌دار'],['n','دارای توضیحات']].map(([k,l])=>`<option value="${k}" ${k==only?'selected':''}>${l}</option>`).join('')}</select><button id="back">بازگشت</button></div></section>
+ ${Object.entries(x.q).map(([n,g])=>`<section><h2>${esc(n)}</h2><div class="scroll"><table><tr><th>سؤال</th><th>وضعیت</th><th>علت / برچسب</th><th>مبحث</th><th>توضیحات</th></tr>${g.items.map((it,i)=>!keep[only](it)?'':`<tr><th>${fa(g.start+i,0)}</th><td>${['—','درست','غلط','نزده'][it.s]}</td><td>${it.s==1?it.tags.map(t=>TAGS[t]).join('، '):(it.s==2?REASONS:BLANKS)[it.r]||'—'}</td><td>${esc(it.topic)}</td><td style="white-space:pre-wrap;text-align:start">${esc(it.note)}</td></tr>`).join('')}</table></div></section>`).join('')}`;
+ $('#only').onchange=e=>{only=e.target.value;render()};
+ $('#back').onclick=()=>{view=null;render()};
+}
+function studyRows(ex,i){
+ const e=ex[i],from=i?ex[i-1].date:'',days=Object.entries(st().logs).filter(([d])=>d>=from&&d<e.date);
+ const names=[...new Set([...Object.keys(e.rows),...days.flatMap(([,l])=>Object.keys(l))])];
+ return `<div class="scroll"><table><tr><th>درس</th><th>ساعت</th><th>تست</th><th>درصد این آزمون</th><th>تغییر نسبت به آزمون قبل</th></tr>${names.map(n=>{
+  const h=days.reduce((a,[,l])=>a+(l[n]?.h||0),0),t=days.reduce((a,[,l])=>a+(l[n]?.t||0),0),now=e.rows[n]?pct(e.rows[n]):null,prev=i&&ex[i-1].rows[n]?pct(ex[i-1].rows[n]):null,d=now===null||prev===null?null:now-prev;
+  return `<tr><th>${esc(n)}</th><td>${fa(h)}</td><td>${fa(t,0)}</td><td>${now===null?'—':fa(now)+'٪'}</td><td>${d===null?'—':`<span style="color:var(--${d<0?'no':'ok'})">${d>0?'▲':d<0?'▼':''}${fa(Math.abs(d))}</span>`}</td></tr>`}).join('')}</table></div><div class="mute">مطالعهٔ ${i?'از روز آزمون قبلی':'ثبت‌شده'} تا روز قبل از این آزمون</div>`;
+}
+const examPick=(ex,i)=>`<select id="pickx" aria-label="آزمون">${ex.map((e,k)=>`<option value="${k}" ${k==i?'selected':''}>${esc(e.name)} (${e.date})</option>`).join('')}</select>`;
+function trends(ex){
+ return KINDS.map(([k,title,list])=>{
+  const has=ex.filter(e=>Object.values(e.rows).some(r=>r[k]));
+  if(!has.length)return '';
+  const series=list.map((x,i)=>({name:x,color:COLORS[i%COLORS.length],v:has.map(e=>{const r=Object.values(e.rows);return total(r.map(y=>y[k]?.[i]||0))/total(r.map(y=>y.n))*100})}));
+  return `<section><h2>روند علت ${title}</h2><div class="key">${series.map(x=>`<i style="background:${x.color}"></i>${x.name}`).join('')}</div>${chart(has.map(e=>e.name),series,Math.max(5,...series.flatMap(x=>x.v)),0)}<div class="mute">درصدی از کل سؤال‌های هر آزمون</div></section>`}).join('');
+}
+function report(){
+ const ex=exams();
+ if(!ex.length){$('#view').innerHTML='<section>برای گزارش، اول یک آزمون ثبت کن.</section>';return}
+ const i=rx===null||!ex[rx]?ex.length-1:rx,e=ex[i],rows=Object.values(e.rows);
+ const top=([k,title,list])=>{const a=list.map((x,j)=>[x,total(rows.map(r=>r[k]?.[j]||0))]).filter(x=>x[1]).sort((p,q)=>q[1]-p[1]).slice(0,3);return `<p><b>علت‌های اصلی ${title}:</b> ${a.map(([x,v])=>`${x} (${fa(v,0)})`).join('، ')||'ثبت نشده'}</p>`};
+ $('#view').innerHTML=`<div class="row noprint">${examPick(ex,i)}<button class="main" id="print">چاپ یا ذخیرهٔ PDF</button></div>
+ <section><h2>گزارش ${esc(st().name)}: ${esc(e.name)}</h2><p>تاریخ: ${e.date}، میانگین درصد: ${fa(avg(e))}٪، تراز: ${e.taraz?fa(e.taraz,0):'—'}، رتبه: ${e.rank?fa(e.rank,0):'—'}</p>${studyRows(ex,i)}${KINDS.map(top).join('')}
+ <p><b>توصیهٔ مشاور:</b></p><textarea id="cm" class="noprint" rows="4">${esc(e.comment)}</textarea><div id="cmp">${esc(e.comment)}</div></section>`;
+ $('#pickx').onchange=x=>{rx=+x.target.value;render()};
+ $('#cm').oninput=x=>{e.comment=x.target.value;$('#cmp').textContent=e.comment;save()};
+ $('#print').onclick=()=>print();
+}
+function overall(){
+ const ex=exams(),all=ex.flatMap(e=>Object.values(e.rows));
+ if(!ex.length){$('#view').innerHTML='<section>هنوز آزمونی ثبت نشده است.</section>';return}
+ const tz=ex.filter(e=>e.taraz),v=tz.map(e=>e.taraz);
+ let o=`<section><h2>تراز</h2>${tz.length?chart(tz.map(e=>e.name),[{color:'var(--acc)',v}],Math.ceil(Math.max(...v)/500)*500+500,Math.max(0,Math.floor(Math.min(...v)/500)*500-500)):'<span class="mute">هنوز ترازی ثبت نشده است.</span>'}</section>
+ <section><h2>درست، غلط و نزده در هر آزمون</h2>${ex.map(e=>{const r=Object.values(e.rows),n=total(r.map(x=>x.n)),c=total(r.map(x=>x.c)),w=total(r.map(x=>x.w));return `<div class="row"><span style="width:180px">${esc(e.name)}</span><div class="bar" style="flex:1">${[[c,'ok'],[w,'no'],[n-c-w,'blank']].map(([a,k])=>`<span style="width:${a/n*100}%;background:var(--${k})"></span>`).join('')}</div><small>${fa(c,0)} / ${fa(w,0)} / ${fa(n-c-w,0)}</small></div>`}).join('')}</section>`;
+ const bars=(title,list,get,max,color)=>`<section><h2>${title}</h2>${list.map((x,i)=>{const sum=all.reduce((a,r)=>a+(get(r)?.[i]||0),0);return `<div class="row"><span style="width:180px">${x}</span><div class="bar" style="flex:1"><span style="width:${max?sum/max*100:0}%;background:var(--${color})"></span></div><span>${fa(sum,0)}</span></div>`}).join('')}</section>`;
+ for(const [k,title,list,color] of KINDS)o+=bars(`علت ${title} در همهٔ آزمون‌ها`,list,r=>r[k],total(all.map(r=>lost(r,k))),color);
+ o+=bars('برچسب سؤال‌های درست در همهٔ آزمون‌ها',TAGS,r=>r.tg,total(all.map(r=>r.tg?r.c:0)),'ok');
+
+ const i=sx===null||!ex[sx]?ex.length-1:sx;
+ o+=trends(ex)+`<section><div class="row"><h2>مطالعه در برابر نتیجه</h2>${examPick(ex,i)}</div>${studyRows(ex,i)}</section>`;
+ $('#view').innerHTML=o;
+ $('#pickx').onchange=x=>{sx=+x.target.value;render()};
+}
+function examView(){
+ if(view!==null&&st().exams[view]?.q)return detail();
+ if(exam!==null&&st().exams[exam]&&!st().exams[exam].q)return manualForm();
+ if(st().draft)return sheet();
+ $('#view').innerHTML=`<section><h2>دفترچهٔ تحلیل آزمون</h2><div class="row"><input id="en" placeholder="نام آزمون"><input id="ed" aria-label="تاریخ" value="${jal(0)}"></div>
+ <div class="mute">درس‌های همین آزمون را اضافه کن و برای هرکدام تعداد سؤال و شمارهٔ اولین سؤال در دفترچه را بنویس.</div>
+ <div class="row"><select id="pick" aria-label="درس">${st().subjects.map(n=>`<option>${esc(n)}</option>`).join('')}</select><button id="addc">افزودن به آزمون</button><input id="newc" placeholder="درسی که در فهرست نیست"><button id="addn">افزودن درس جدید</button></div>
+ <div class="scroll"><table><tr><th>درس</th><th>تعداد سؤال</th><th>شروع از شمارهٔ</th><th></th></tr><tbody id="picked"></tbody></table></div>
+ <p><button class="main" id="make">ساختن پاسخ‌نامه</button></p></section>${listHTML()}`;
+ const put=n=>{if($$('tr[data-n]').some(t=>t.dataset.n===n))return;const tr=document.createElement('tr');tr.dataset.n=n;tr.innerHTML=`<th>${esc(n)}</th><td><input inputmode="numeric"></td><td><input inputmode="numeric"></td><td><button>برداشتن</button></td>`;tr.querySelector('button').onclick=()=>tr.remove();$('#picked').appendChild(tr)};
+ $('#addc').onclick=()=>put($('#pick').value);
+ $('#addn').onclick=()=>{const n=$('#newc').value.trim();if(!n)return;if(!st().subjects.includes(n)){st().subjects.push(n);save();const o=document.createElement('option');o.textContent=n;$('#pick').appendChild(o)}put(n);$('#newc').value=''};
+ $('#make').onclick=()=>{
+  const name=$('#en').value.trim(),date=normDate($('#ed').value),q={};
+  if(!name||!date){say('نام آزمون و تاریخ (مثل 1405/10/11) لازم است.');return}
+  let next=1;
+  for(const tr of $$('tr[data-n]')){
+   const [c,f]=[...tr.querySelectorAll('input')].map(i=>Math.floor(num(i.value)));
+   if(!c)continue;
+   if(c>200){say('تعداد سؤال هر درس حداکثر ۲۰۰ است.');return}
+   const start=f||next;next=start+c;
+   q[tr.dataset.n]={start,items:Array.from({length:c},()=>({s:0,r:'',tags:[],topic:'',note:''}))};
+  }
+  if(!Object.keys(q).length){say('دست‌کم برای یک درس تعداد سؤال بنویس.');return}
+  st().draft={name,date,taraz:0,rank:0,q,idx:null};say('');save();render();
+ };
+ bindList();
+}
+function tally(items){
+ const r={n:items.length,c:0,w:0,ww:REASONS.map(()=>0),bw:BLANKS.map(()=>0),tg:TAGS.map(()=>0)};
+ for(const it of items){
+  if(it.s==1){r.c++;it.tags.forEach(t=>r.tg[t]++)}
+  if(it.s==2){r.w++;if(it.r!=='')r.ww[it.r]++}
+  if(it.s==3&&it.r!=='')r.bw[it.r]++;
+ }
+ return r;
+}
+function extra(it){
+ if(it.s==1)return TAGS.map((t,i)=>`<label class="tag"><input type="checkbox" value="${i}" ${it.tags.includes(i)?'checked':''}>${t}</label>`).join('');
+ if(it.s>1)return `<select aria-label="علت اصلی"><option value="">علت اصلی…</option>${(it.s==2?REASONS:BLANKS).map((x,i)=>`<option value="${i}" ${it.r===i?'selected':''}>${x}</option>`).join('')}</select>`;
+ return '';
+}
+function sheet(){
+ const d=st().draft;
+ $('#view').innerHTML=`<section><div class="row"><input id="en" value="${esc(d.name)}"><input id="ed" value="${d.date}"><input id="tz" placeholder="تراز" value="${d.taraz||''}"><input id="rk" placeholder="رتبه" value="${d.rank||''}"></div>
+ <div class="mute">ورود سریع: روی یک سؤال بایست و ۱ (درست)، ۲ (غلط) یا ۳ (نزده) را بزن تا سراغ بعدی برود. با ↑ و ↓ جابه‌جا شو و با Tab به علت و مبحث برس. پیش‌نویس خودکار ذخیره می‌شود.</div></section>
+ ${Object.entries(d.q).map(([n,g])=>`<section><h2>${esc(n)} <small class="mute" data-sum="${esc(n)}"></small></h2><div class="scroll"><table>${g.items.map((it,i)=>`<tr class="q" tabindex="0" data-s="${esc(n)}" data-i="${i}"><th>${fa(g.start+i,0)}</th><td>${['درست','غلط','نزده'].map((l,k)=>`<button data-v="${k+1}" class="s${k+1}" aria-pressed="${it.s==k+1}">${l}</button>`).join('')}</td><td class="x">${extra(it)}</td><td><input data-f="topic" placeholder="مبحث" value="${esc(it.topic)}"></td><td><input class="wide" data-f="note" placeholder="توضیحات (اختیاری)" value="${esc(it.note)}"></td></tr>`).join('')}</table></div></section>`).join('')}
+ <section><button class="main" id="ok">ذخیرهٔ آزمون</button> <button id="no">کنار گذاشتن پیش‌نویس</button></section>`;
+ const rows=$$('tr.q'),item=tr=>d.q[tr.dataset.s].items[+tr.dataset.i];
+ const sums=()=>$$('[data-sum]').forEach(el=>{const g=d.q[el.dataset.sum],r=tally(g.items),left=g.items.filter(x=>!x.s).length;el.textContent=`درست ${fa(r.c,0)}، غلط ${fa(r.w,0)}، نزده ${fa(g.items.filter(x=>x.s==3).length,0)}، بدون علامت ${fa(left,0)}، درصد ${fa(pct(r))}٪`});
+ const mark=(tr,v)=>{const it=item(tr);if(it.s!=v){it.s=v;it.r='';it.tags=[]}tr.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v==v));tr.querySelector('.x').innerHTML=extra(it);save();sums()};
+ rows.forEach((tr,i)=>{
+  tr.onclick=e=>{const v=e.target.dataset.v;if(v)mark(tr,+v)};
+  tr.onkeydown=e=>{
+   if(/INPUT|SELECT/.test(e.target.tagName))return;
+   const k=latin(e.key),move=e.key=='ArrowDown'?1:e.key=='ArrowUp'?-1:0;
+   if('123'.includes(k)&&k.length==1){e.preventDefault();mark(tr,+k);rows[i+1]?.focus()}
+   else if(move){e.preventDefault();rows[i+move]?.focus()}
+  };
+  tr.oninput=tr.onchange=e=>{const el=e.target,it=item(tr);
+   if(el.tagName=='SELECT')it.r=el.value===''?'':+el.value;
+   else if(el.type=='checkbox')it.tags=[...tr.querySelectorAll('[type=checkbox]:checked')].map(c=>+c.value);
+   else it[el.dataset.f]=el.value;
+   save()};
+ });
+ const head=()=>{d.name=$('#en').value;d.date=$('#ed').value;d.taraz=num($('#tz').value);d.rank=num($('#rk').value);save()};
+ ['#en','#ed','#tz','#rk'].forEach(k=>$(k).oninput=head);
+ $('#no').onclick=()=>{if(confirm('پیش‌نویس کنار گذاشته شود؟')){delete st().draft;save();render()}};
+ $('#ok').onclick=()=>{
+  head();const name=d.name.trim(),date=normDate(d.date);
+  if(!name||!date){say('نام آزمون و تاریخ (مثل 1405/10/11) لازم است.');scrollTo(0,0);return}
+  const left=Object.values(d.q).flatMap(g=>g.items).filter(x=>!x.s);
+  if(left.length&&!confirm(`${fa(left.length,0)} سؤال علامت نخورده است. نزده حساب شوند؟`))return;
+  left.forEach(x=>x.s=3);
+  const {idx,...x}=d;x.name=name;x.date=date;x.u=Date.now();
+  x.rows=Object.fromEntries(Object.entries(x.q).map(([n,g])=>[n,tally(g.items)]));
+  if(idx===null)st().exams.push(x);else st().exams[idx]=x;
+  delete st().draft;const ok=save();render();scrollTo(0,0);if(ok)say('آزمون ذخیره شد و وارد داشبورد شد.');
+ };
+ sums();
+}
+
+function set(){
+ $('#view').innerHTML=`<section><h2>مشخصات</h2><div class="row"><label>نام <input id="sn" value="${esc(st().name)}"></label></div><div class="row"><label style="flex:1">درس‌ها (با ویرگول جدا کن) <input id="ss" style="width:100%" value="${esc(st().subjects.join('، '))}"></label></div><button class="main" id="ok">ذخیرهٔ تغییرات</button> <button id="del">حذف دانش‌آموز</button></section>`;
+ $('#ok').onclick=()=>{const subs=[...new Set($('#ss').value.split(/[،,]/).map(x=>x.trim()).filter(Boolean))];if(!$('#sn').value.trim()||!subs.length){say('نام و درس‌ها نباید خالی باشند.');return}st().name=$('#sn').value.trim();st().subjects=subs;const ok=save();render();if(ok)say('تغییرات ذخیره شد.')};
+ if(db.role=='mentor'){
+  $('#view').insertAdjacentHTML('beforeend',`<section><h2>یادداشت خصوصی مشاور</h2><textarea id="pv" rows="4">${esc(st().private)}</textarea><h2>توصیه برای دانش‌آموز</h2><textarea id="ad" rows="4">${esc(st().advice)}</textarea><p><button id="copy">کپی توصیه</button></p></section>`);
+  $('#pv').oninput=e=>{st().private=e.target.value;save()};$('#ad').oninput=e=>{st().advice=e.target.value;save()};
+  $('#copy').onclick=()=>navigator.clipboard?.writeText(st().advice||'').then(()=>say('کپی شد.'));
+ }
+ $('#del').onclick=()=>{if(confirm('همهٔ اطلاعات این دانش‌آموز حذف شود؟')){db.students.splice(cur,1);cur=0;tab='dash';save();render()}};
+}
+
+$('#send').onclick=async()=>{
+ if(db.role=='mentor'){$('#rep').click();return}
+ const f=report_file();
+ if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name=='AbortError')return}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();say('فایل گزارش دانلود شد. آن را برای مشاور بفرست.');
+};
+$('#rep').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text()),x=d.student;if(!d.konkurReport||!x.name||!x.subjects||!x.logs||!x.exams)throw 0;merge(x);tab='dash';view=exam=rx=sx=null;const ok=save();render();if(ok)say('گزارش ادغام شد.')}catch(err){say('این فایل گزارش سالمی نیست.')}};
+$('#who').onchange=e=>{rx=sx=null;cur=+e.target.value;view=null;exam=null;filter='all';say('');render()};
+$('#add').onclick=()=>{const name=(prompt('نام دانش‌آموز')||'').trim();if(!name)return;db.students.push({name,subjects:['حسابان','هندسه','گسسته','فیزیک','شیمی'],logs:{},exams:[]});cur=db.students.length-1;tab='daily';exam=null;filter='all';say('');save();render()};
+$('#backup').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.download=`konkur-backup-${jal(0).replaceAll('/','-')}.json`;a.click()};
+$('#restore').onclick=()=>$('#file').click();
+$('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.students)||!d.students.every(s=>s.name&&s.subjects&&s.logs&&s.exams))throw 0;d.role=d.role||db.role;if(db.students.length&&!confirm('اطلاعات فعلی با پشتیبان جایگزین شود؟'))return;db=d;locked=false;cur=0;tab='dash';exam=null;filter='all';const ok=save();render();if(ok)say('پشتیبان بازیابی شد.')}catch(x){say('این فایل، پشتیبان سالم داشبورد نیست.')}};
+render();
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js');
+if(locked)say('دادهٔ ذخیره‌شده خوانده نشد. برای جلوگیری از پاک شدنش چیزی ذخیره نمی‌شود؛ فایل پشتیبان را بازیابی کن.');
+</script>
+</body>
+</html>
